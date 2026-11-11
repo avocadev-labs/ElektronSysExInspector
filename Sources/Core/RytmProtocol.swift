@@ -28,7 +28,7 @@ public enum RytmProtocol {
 }
 
 /// Object types in AR_TYPE_* order: dump id = 0x52 + type (stored slot) or 0x58 + type (work buffer).
-public enum RytmObjectKind: Int, CaseIterable, Sendable, Comparable {
+public enum RytmObjectKind: Int, CaseIterable, Sendable, Comparable, Codable {
     case kit, sound, pattern, song, settings, global
 
     public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
@@ -44,6 +44,17 @@ public enum RytmObjectKind: Int, CaseIterable, Sendable, Comparable {
     /// The 32-bit version word at the start of the decoded object on FW 1.70+ (sound: after the BEEFBACE magic).
     /// Songs have none documented.
     public var layoutVersion: UInt32? { [6, 4, 5, nil, 3, 2][rawValue] }
+    /// Every message size seen from a known OS. OS 1.73 settings are 2748 B (layout 4), measured on the user's
+    /// WHOLE PROJECT capture; libanalogrytm only documents the 1.70 size.
+    public var knownMessageSizes: Set<Int> { self == .settings ? [messageSize, 2748] : [messageSize] }
+    public var knownLayoutVersions: Set<UInt32> {
+        guard let layoutVersion else { return [] }
+        return self == .settings ? [layoutVersion, 4] : [layoutVersion]
+    }
+    /// Valid object numbers of a stored dump.
+    public var storedNumbers: Range<Int> { 0..<projectSlots }
+    /// Valid object numbers of a work-buffer dump: a track 0–11 for a Sound, 0 for everything else.
+    public var workBufferNumbers: Range<Int> { self == .sound ? 0..<12 : 0..<1 }
 }
 
 /// The Rytm's own slot label: kits/sounds 001–128, patterns A01–H16, songs 01–16, globals 1–4.

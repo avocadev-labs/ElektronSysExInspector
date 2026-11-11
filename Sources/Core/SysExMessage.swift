@@ -133,7 +133,7 @@ public struct SysExMessage: Sendable, Hashable, Identifiable {
     public var isVerifiedDump: Bool { dump != nil && check == .verified }
     public var packedPayloadSize: Int { max(0, bytes.count - RytmProtocol.headerSize - RytmProtocol.trailerSize) }
     /// The size differs from the FW 1.70+ layout (another OS, or not what the docs describe).
-    public var hasUnexpectedSize: Bool { dump.map { $0.kind.messageSize != bytes.count } ?? false }
+    public var hasUnexpectedSize: Bool { dump.map { !$0.kind.knownMessageSizes.contains(bytes.count) } ?? false }
     public var headerHex: String { bytes.prefix(RytmProtocol.headerSize).map { String(format: "%02X", $0) }.joined(separator: " ") }
 
     /// "Sound dump (stored)", "Kit request (work buffer)", "Elektron product 0x0C".

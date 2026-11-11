@@ -119,8 +119,8 @@ extension BackupAnalysis {
             return Finding("Firmware", "Not identifiable", .unknown, basis: "No verified Rytm dump to read a layout from.")
         }
         let layoutMatches = objects.allSatisfy { object in
-            guard let expected = object.kind.layoutVersion else { return true }
-            return object.layoutVersion == expected
+            guard object.kind.layoutVersion != nil else { return true }
+            return object.layoutVersion.map(object.kind.knownLayoutVersions.contains) ?? false
         }
         let sizeMatches = !rytmDumps.contains(where: \.hasUnexpectedSize)
         if layoutMatches && sizeMatches {

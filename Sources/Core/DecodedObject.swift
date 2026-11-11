@@ -76,6 +76,17 @@ public struct DecodedObject: Sendable, Hashable, Identifiable {
 
     public var sound: RytmSound? { if case .sound(let sound) = content { sound } else { nil } }
     public var kit: RytmKit? { if case .kit(let kit) = content { kit } else { nil } }
+    public var settings: RytmSettings? { if case .settings(let settings) = content { settings } else { nil } }
+    /// The slot or work buffer the dump came from.
+    public var address: RytmAddress { RytmAddress(kind, number, workBuffer: workBuffer) }
+    /// Sound records this object carries: the Sound itself, or a kit's 12 tracks.
+    public var soundRecords: [RytmSound] {
+        switch content {
+        case .sound(let sound): [sound]
+        case .kit(let kit): kit.tracks
+        default: []
+        }
+    }
 }
 
 /// "1-4, 9, 12-16", 1-based as the Rytm counts slots.

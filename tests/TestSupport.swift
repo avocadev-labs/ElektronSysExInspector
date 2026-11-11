@@ -13,6 +13,26 @@ func expectEqual<T: Equatable>(_ actual: T, _ expected: T, _ message: String, fi
     expect(actual == expected, "\(message): got \(actual), expected \(expected)", file: file, line: line)
 }
 
+func expectThrows<E: Error & Equatable, T>(_ expected: E, _ message: String, file: String = #fileID, line: Int = #line, _ body: () throws -> T) {
+    do {
+        _ = try body()
+        expect(false, "\(message): did not throw", file: file, line: line)
+    } catch let error as E {
+        expectEqual(error, expected, message, file: file, line: line)
+    } catch {
+        expect(false, "\(message): threw \(error)", file: file, line: line)
+    }
+}
+
+/// A lock-protected value for collecting results from @Sendable callbacks.
+final class LockedBox<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: Value
+    init(_ value: Value) { stored = value }
+    var value: Value { lock.withLock { stored } }
+    func mutate(_ change: (inout Value) -> Void) { lock.withLock { change(&stored) } }
+}
+
 // MARK: - Synthetic dumps (test-only encoder; the app never encodes or writes SysEx)
 
 func encodeSevenBit(_ raw: [UInt8]) -> [UInt8] {

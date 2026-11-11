@@ -31,6 +31,7 @@ public struct RytmSound: Sendable, Hashable {
     static let magic: [UInt8] = [0xBE, 0xEF, 0xBA, 0xCE]
     static let nameOffset = 0x0C
     static let machineOffset = 0x7C
+    static let sampleOffset = 0x30
     static let spareBytes = 0x6F..<0x7C
 
     /// The record starts with BE EF BA CE (sound.h `__unknown_arr1`).
@@ -38,6 +39,9 @@ public struct RytmSound: Sendable, Hashable {
     public let layoutVersion: UInt32?
     public let name: String?
     public let machineID: UInt8?
+    /// Project sample slot 1–127 the SMP page plays (sound.h `sample_nr`); nil when off (0). The sample audio itself
+    /// is never part of the Sound: the slot points into the project's sample list, which points to a +Drive file.
+    public let sampleNumber: Int?
     /// Modwerk core-ar2 layout id found in the sound's spare bytes.
     public let hasModwerkMarker: Bool
     /// FNV-1a of the whole record, for comparing backups.
@@ -50,6 +54,8 @@ public struct RytmSound: Sendable, Hashable {
         layoutVersion = rytmWord32(bytes, at: 4)
         name = rytmName(bytes, at: Self.nameOffset)
         machineID = bytes.count > Self.machineOffset ? bytes[Self.machineOffset] : nil
+        let sample = bytes.count > Self.sampleOffset ? Int(bytes[Self.sampleOffset]) : 0
+        sampleNumber = (1...127).contains(sample) ? sample : nil
         hasModwerkMarker = bytes.count >= Self.spareBytes.upperBound && containsSequence(bytes[Self.spareBytes], RytmProtocol.modwerkLayoutID)
         contentHash = fnv1a(bytes)
     }
@@ -123,15 +129,40 @@ public struct RytmSong: Sendable, Hashable {
     public init(raw: [UInt8]) { name = rytmName(raw, at: 4) }
 }
 
+/// One entry of the project's sample list: which +Drive file a sample slot points to.
+public struct RytmSampleSlot: Sendable, Hashable {
+    /// Slot 1–127, the value a Sound's `sample_nr` holds.
+    public let number: Int
+    /// +Drive file hash (entry bytes 4–7), the key the Elektron transfer protocol lists files by.
+    public let fileHash: UInt32
+    /// +Drive file size in bytes (entry bytes 8–11 minus the 16 the slot adds).
+    public let fileSize: Int
+}
+
 public struct RytmSettings: Sendable, Hashable {
+    static let sampleSlotsOffset = 0x1F
+    static let sampleSlotSize = 16
+
     public let layoutVersion: UInt32?
     /// Project tempo (settings.h: value × 120).
     public let projectBPM: Double?
+    /// Sample slots that hold a file, by number. settings.h marks unused slots with a first dword of FFFFFFFF; the
+    /// hash/size meaning was measured against the +Drive listing (38/38 slots, 2026-10-31).
+    public let sampleSlots: [Int: RytmSampleSlot]
 
     /// - Parameter raw: the decoded settings.
     public init(raw: [UInt8]) {
         layoutVersion = rytmWord32(raw, at: 0)
         projectBPM = raw.count > 5 ? Double(Int(raw[4]) << 8 | Int(raw[5])) / 120 : nil
+        var slots: [Int: RytmSampleSlot] = [:]
+        for number in 1...127 {
+            let start = Self.sampleSlotsOffset + number * Self.sampleSlotSize
+            guard let marker = rytmWord32(raw, at: start), marker != 0xFFFF_FFFF,
+                let hash = rytmWord32(raw, at: start + 4), let size = rytmWord32(raw, at: start + 8)
+            else { continue }
+            slots[number] = RytmSampleSlot(number: number, fileHash: hash, fileSize: max(0, Int(size) - 16))
+        }
+        sampleSlots = slots
     }
 }
 

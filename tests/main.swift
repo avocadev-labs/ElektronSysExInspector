@@ -4,6 +4,13 @@ protocolTests()
 objectTests()
 assessmentTests()
 comparisonTests()
+requestTests()
+sampleTests()
+umpTests()
+planTests()
+writerTests()
+await engineTests()
+await fixtureTests()
 
 if failures.isEmpty {
     print("\(checks) checks PASS")
