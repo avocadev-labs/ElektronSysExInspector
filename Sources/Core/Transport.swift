@@ -13,6 +13,22 @@ public protocol SysExTransport: Sendable {
     func unsubscribe(_ token: UUID)
 }
 
+/// The transport when no device is chosen: every send fails. Enough for dry runs, which never send.
+public struct OfflineTransport: SysExTransport {
+    public struct NotConnected: Error, CustomStringConvertible {
+        public var description: String { "no MIDI device selected" }
+    }
+
+    public let name = "no device"
+    public let isHardware = false
+
+    public init() {}
+
+    public func send(_ message: [UInt8], pacing: TransferPacing) async throws { throw NotConnected() }
+    public func subscribe(_ handler: @escaping @Sendable ([UInt8]) -> Void) -> UUID { UUID() }
+    public func unsubscribe(_ token: UUID) {}
+}
+
 /// MIDI link speed. DIN runs at 31,250 baud: 10 bits per byte, so a byte takes 320 µs on the wire.
 public enum MIDILink: String, Sendable, CaseIterable, Codable {
     case usb = "USB"

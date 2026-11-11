@@ -127,7 +127,7 @@ extension BackupAnalysis {
             return Finding(
                 "Firmware", "Data layout of OS 1.70 or later; exact OS not stored", .inferred,
                 basis:
-                    "Every message size and object version word matches the FW 1.70+ layout (libanalogrytm V5). Object dumps carry no OS version string, so 1.73 cannot be verified."
+                    "Every message size and object version word matches the FW 1.70+ layout (libanalogrytm V5, plus the 2748 B / v4 settings of OS 1.73). Object dumps carry no OS version string, so 1.73 cannot be verified."
             )
         }
         return Finding(

@@ -11,6 +11,7 @@ planTests()
 writerTests()
 await engineTests()
 await fixtureTests()
+await midiLoopbackTests()
 
 if failures.isEmpty {
     print("\(checks) checks PASS")

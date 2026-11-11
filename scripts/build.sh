@@ -14,10 +14,11 @@ done
 [[ -n $sdk ]] || sdk=$(xcrun --show-sdk-path)
 flags=(-O -swift-version 6 -warnings-as-errors -sdk $sdk -target arm64-apple-macos14.0)
 core=($root/Sources/Core/*.swift)
+midi=($root/Sources/MIDI/*.swift)
 
 mkdir -p $build
-swiftc $flags $core $root/Sources/CLI/main.swift -o $build/syx-inspect
-swiftc $flags -parse-as-library $core $root/Sources/App/*.swift -o $build/ElektronSysExInspector
+swiftc $flags $core $midi $root/Sources/CLI/main.swift -o $build/syx-inspect
+swiftc $flags -parse-as-library $core $midi $root/Sources/App/*.swift -o $build/ElektronSysExInspector
 
 rm -rf $app
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"

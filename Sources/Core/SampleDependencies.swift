@@ -65,6 +65,21 @@ public struct SampleDependencyReport: Sendable {
     /// - Parameter messageIndices: the messages to keep.
     public func limited(to messageIndices: Set<Int>) -> [SampleReference] { references.filter { messageIndices.contains($0.messageIndex) } }
 
+    /// What the whole file says about samples, for the inspector.
+    public var findings: [Finding] {
+        let list = Finding(
+            "Project sample list", projectSlots.map { "\($0.count) slot(s) point to a +Drive file" } ?? "Not in this file",
+            projectSlots == nil ? .unknown : .confirmed,
+            basis:
+                "Settings @0x1F, 16 bytes per slot: FFFFFFFF = unused, then +Drive file hash and size + 16 (measured against the +Drive listing). Only file identity, never audio."
+        )
+        let references =
+            references.isEmpty
+            ? [Finding("Sample references", "No Sound plays a sample", .confirmed, basis: "Every Sound record has sample_nr 0 (off) or is an empty slot.")]
+            : Self.warnings(for: references)
+        return [list] + references
+    }
+
     /// The warnings to show before sending the given references to a device.
     /// - Parameter references: the references of the objects about to be sent.
     public static func warnings(for references: [SampleReference]) -> [Finding] {

@@ -29,6 +29,7 @@ public enum TextReport {
         let sounds = analysis.sounds
         lines.append("  Sounds holding data: \(sounds.usedSounds.count) · empty slots: \(sounds.emptySlots) · kit track Sounds: \(sounds.kitTrackSounds)")
         section("Sound Library questions", sounds.answers, into: &lines)
+        section("Samples", SampleDependencyReport(objects: analysis.objects).findings, into: &lines)
         let failed = analysis.failedDumps
         lines.append("")
         lines.append("-- Validation: \(analysis.rytmDumps.count - failed.count)/\(analysis.rytmDumps.count) Rytm dumps pass checksum + length")
@@ -58,6 +59,28 @@ public enum TextReport {
         comparison.differences.prefix(200).forEach { lines.append("  \($0.slotLabel) \($0.change.rawValue): \($0.left ?? "—") → \($0.right ?? "—")") }
         if !comparison.soundNamesOnlyLeft.isEmpty { lines.append("  Sound names only in A: \(comparison.soundNamesOnlyLeft.joined(separator: ", "))") }
         if !comparison.soundNamesOnlyRight.isEmpty { lines.append("  Sound names only in B: \(comparison.soundNamesOnlyRight.joined(separator: ", "))") }
+        return lines.joined(separator: "\n")
+    }
+
+    /// What restoring every sendable object to its original slot would do. Nothing is sent.
+    /// - Parameter analysis: the file to plan from.
+    /// - Returns: the plan text, or why no plan can be built.
+    public static func renderPlan(_ analysis: BackupAnalysis) -> String {
+        var lines = ["== Restore plan (original slots, nothing sent): \(analysis.metadata.name)"]
+        let all = Set(RestorePlan.sendableObjects(analysis).map(\.messageIndex))
+        guard let plan = try? RestorePlan(analysis: analysis, selected: all, destinations: [:], deviceID: 0) else {
+            lines.append("  No sendable Rytm objects in this file.")
+            return lines.joined(separator: "\n")
+        }
+        lines.append("  \(plan.items.count) object(s), \(plan.totalBytes.formatted()) bytes · \(plan.overwriteCount) stored slot(s) overwritten")
+        for kind in RytmObjectKind.allCases {
+            let items = plan.items.filter { $0.source.kind == kind }
+            guard !items.isEmpty else { continue }
+            lines.append("  \(kind.plural.padding(toLength: 9, withPad: " ", startingAt: 0)) \(items.count) → \(items.first?.destinationLabel ?? "") …")
+        }
+        plan.excluded.prefix(50).forEach { lines.append("  NOT SENT \($0.label): \($0.reason)") }
+        section("Compatibility", plan.compatibility, into: &lines)
+        section("Samples", plan.sampleWarnings, into: &lines)
         return lines.joined(separator: "\n")
     }
 

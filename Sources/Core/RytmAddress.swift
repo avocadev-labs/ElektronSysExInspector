@@ -31,7 +31,7 @@ public struct RytmAddress: Sendable, Hashable, Codable, Comparable {
 
     /// "Sound 017", "Pattern B03", "Kit (work buffer)", "Sound (work buffer, track 3)".
     public var label: String {
-        guard workBuffer else { return "\(kind.title) \(rytmSlotLabel(kind, number))" }
+        guard workBuffer else { return kind == .settings ? "Settings" : "\(kind.title) \(rytmSlotLabel(kind, number))" }
         return kind == .sound ? "Sound (work buffer, track \(number + 1))" : "\(kind.title) (work buffer)"
     }
 

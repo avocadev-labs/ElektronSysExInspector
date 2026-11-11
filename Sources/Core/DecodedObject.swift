@@ -57,9 +57,7 @@ public struct DecodedObject: Sendable, Hashable, Identifiable {
     }
 
     /// "Sound 017", "Pattern B03", "Kit (work buffer)".
-    public var slotLabel: String {
-        workBuffer ? "\(kind.title) (work buffer\(kind == .sound ? ", track \(number + 1)" : ""))" : "\(kind.title) \(rytmSlotLabel(kind, number))"
-    }
+    public var slotLabel: String { address.label }
 
     /// One line describing the object, e.g. a Sound or kit name.
     public var summary: String {
