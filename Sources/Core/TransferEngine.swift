@@ -8,7 +8,10 @@ public struct FetchResult: Sendable {
     public let missing: [(address: RytmAddress, reason: String)]
     public let cancelled: Bool
 
-    public var messages: [SysExMessage] { received.map(\.message) }
+    /// The replies numbered 0, 1, 2… in arrival order, as they would sit in a saved file.
+    public var messages: [SysExMessage] {
+        received.enumerated().map { SysExMessage(FramedMessage(offset: 0, bytes: $1.message.bytes), index: $0) }
+    }
     public var isComplete: Bool { missing.isEmpty && !cancelled }
     public func message(for address: RytmAddress) -> SysExMessage? { received.first { $0.address == address }?.message }
 }

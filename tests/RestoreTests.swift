@@ -78,6 +78,7 @@ func engineTests() async {
     let fetched = await engine.fetch(RytmAddress.allStored(.sound))
     expect(fetched.isComplete, "all 128 pool slots fetched")
     expectEqual(fetched.messages.map(\.bytes), pool, "fetched bytes equal the device's")
+    expectEqual(fetched.messages.map(\.index), Array(0..<128), "fetched messages numbered in arrival order")
 
     let missing = await engine.fetch([RytmAddress(.kit, 0)])
     expectEqual(missing.missing.first?.reason, "no reply", "unseeded kit times out")
