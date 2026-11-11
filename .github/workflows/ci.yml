@@ -1,0 +1,17 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Format check + lint
+        run: swift format lint --strict -r Sources tests
+      - name: Tests
+        run: scripts/test.sh
+      - name: Build
+        run: scripts/build.sh
