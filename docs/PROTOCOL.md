@@ -42,7 +42,8 @@ song 1506/1304/–, settings 2401/2087/3, global 107/80/2. A matching size + ver
   a complete Sound Library, and the app never claims one. Elektron Transfer's Sound bank download (`.arsnd` per Sound,
   per bank) is the route that keeps bank/slot identity.
 - WHOLE PROJECT = 128 kits + 128 sounds + 128 patterns + 16 songs + 1 settings + 4 globals = 405 (manual + `AR_NUM_*`).
-  The order and exact composition of a real WHOLE PROJECT capture have not been verified on hardware.
+  Confirmed on hardware 2026-11-11 (`Untitled-4.syx`, 2,355,208 B): in the order kits, sounds, patterns, songs,
+  globals, settings.
 
 ## Modwerk
 
@@ -51,6 +52,29 @@ generation byte into Sound spare bytes 0x6F–0x7B (and kit equivalents). On the
 at Sound offset 0x73 followed by `01`, in every Sound record (pool and kit tracks). Stock MKII fixtures (rytm-rs) and
 the user's own kit dumps from 2026-10-31 don't contain it. The app reports it as "Modwerk layout marker" (inferred).
 Pattern dumps may carry Modwerk marker rows and global dumps drop Modwerk settings on receive; neither is decoded here.
+
+## Requests and sending (used by Backup / Restore)
+
+- Request: `F0 00 20 3C 07 <dev> <id> 01 01 <nr> 00 00 00 05 F7` (15 B, libanalogrytm `ar_sysex_request`); id
+  0x62+type for a stored slot, 0x68+type for the work buffer. The reply is the matching dump (0x52+type / 0x58+type).
+- Re-addressing a dump changes only header bytes 5 (device id), 6 (dump id) and 9 (number). The checksum covers only
+  the packed payload, so it stays valid; `retargetedDump` re-parses the result to prove it.
+- Only verified dumps with a known size are ever sent (`RestorePlan.sendableObjects`). Other manufacturers' messages,
+  other Elektron products, undocumented Rytm ids, failed checks and cut-off messages are listed as "not sent".
+- Stored-slot writes replace the slot. Work-buffer writes replace the unsaved current object. On the
+  SYSEX RECEIVE › +DRIVE SOUND screen the Rytm files Sound dumps into free slots of the chosen bank and ignores `nr`
+  (hardware, 2026-10-13). Anywhere else, the same dump overwrites Sound Pool slot `nr`.
+- Readback = request the destination and compare decoded bytes. +Drive slots can't be requested, so +Drive
+  restores are never reported as verified.
+- OS 1.73 settings: 2748 B on the wire, 2391 decoded, layout word 4 (measured on `Untitled-4.syx`; libanalogrytm
+  documents 2401 / 2087 / 3 for OS 1.70).
+
+## Samples
+
+- Sound `sample_nr` @0x30: 0 = off, 1–127 = project sample slot (sound.h).
+- Settings @0x1F: 128 × 16 B. Entry N belongs to `sample_nr` N. First dword FFFFFFFF = unused; bytes 4–7 = +Drive file
+  hash; bytes 8–11 = file size + 16 (measured against the +Drive listing, 38/38 slots, 2026-10-31).
+- The audio is never in SysEx. A restored Sound plays whatever the destination project has in that slot.
 
 ## Not decoded
 

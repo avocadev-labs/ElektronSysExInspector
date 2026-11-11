@@ -4,7 +4,9 @@ import SwiftUI
 /// Everything about one backup, top to bottom: verdict, dates, identification, contents, Sounds, technical panel.
 struct BackupDetailView: View {
     let backup: LoadedBackup
+    let onRestore: (URL) -> Void
     @State private var showTechnical = false
+    @State private var showExport = false
 
     private var analysis: BackupAnalysis { backup.analysis }
 
@@ -16,6 +18,7 @@ struct BackupDetailView: View {
             FindingsSection(title: "Identification", findings: analysis.identification)
             ContentsSection(analysis: analysis)
             FindingsSection(title: "Sound Library", findings: analysis.sounds.answers)
+            FindingsSection(title: "Samples", findings: SampleDependencyReport(objects: analysis.objects).findings)
             ObjectSections(analysis: analysis)
             Section {
                 DisclosureGroup("Technical inspector: \(analysis.messages.count) messages", isExpanded: $showTechnical) {
@@ -24,7 +27,18 @@ struct BackupDetailView: View {
             }
         }
         .navigationTitle(analysis.metadata.name)
+        .sheet(isPresented: $showExport) { ExportSheet(backup: backup) }
         .toolbar {
+            ToolbarItem {
+                Button("Export objects…", systemImage: "square.and.arrow.up") { showExport = true }
+                    .help("Copy selected objects of this file into a new .syx (the file isn't changed).")
+                    .disabled(analysis.objects.isEmpty)
+            }
+            ToolbarItem {
+                Button("Restore from this file…", systemImage: "square.and.arrow.down") { onRestore(backup.url) }
+                    .help("Open this file in the Restore tab. Nothing is sent until you confirm there.")
+                    .disabled(analysis.objects.isEmpty)
+            }
             ToolbarItem {
                 Button("Copy report", systemImage: "doc.on.doc") {
                     NSPasteboard.general.clearContents()

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @Bindable var model: InspectorModel
+    let onRestore: (URL) -> Void
     @State private var targeted = false
 
     var body: some View {
@@ -42,7 +43,7 @@ struct ContentView: View {
         if let (left, right) = model.comparePair {
             CompareView(left: left, right: right)
         } else if let backup = model.selected.first {
-            BackupDetailView(backup: backup).id(backup.id)
+            BackupDetailView(backup: backup, onRestore: onRestore).id(backup.id)
         } else {
             ContentUnavailableView(
                 "No backup selected", systemImage: "waveform.badge.magnifyingglass",
