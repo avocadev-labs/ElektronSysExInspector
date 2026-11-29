@@ -11,11 +11,12 @@ struct InspectorApp: App {
     var body: some Scene {
         WindowGroup("Elektron SysEx Inspector") {
             RootView(inspector: inspector, device: device, backup: backup, restore: restore, tab: $tab)
-                .frame(minWidth: 1000, minHeight: 680)
+                .frame(minWidth: WindowPlacement.minimumSize.width, minHeight: WindowPlacement.minimumSize.height)
+                .placedWithinVisibleScreen()
                 .onOpenURL { inspector.open([$0]) }
                 .onAppear(perform: applyLaunchOptions)
         }
-        .defaultSize(width: 1280, height: 880)
+        .defaultSize(WindowPlacement.preferredSize)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("Open…") {

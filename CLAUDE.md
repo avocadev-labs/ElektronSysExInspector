@@ -30,10 +30,12 @@ skipped when absent.
     exclusions), `Transport` (`SysExTransport`, pacing, inbox, log types), `TransferEngine` (fetch / send / readback),
     `RestoreRunner` (dry run, pre-restore backup, send, verify), `UMPSysEx` (SysEx7 UMP codec), `SimulatedRytm`.
   - Files: `BackupArchive` (`BackupWriter` + `.syx.json` manifest; never overwrites, verifies by re-reading).
+  - Window: `WindowPlacement` (window sizes + fitting a frame inside the screen's visible area with a margin).
 - `Sources/MIDI/`: CoreMIDI client, endpoint discovery and `CoreMIDITransport` (event-list API, UMP SysEx7).
 - `Sources/App/`: SwiftUI. `InspectorApp` (thin entry + launch options), `RootView` (tabs), `DeviceModel`/`DeviceViews`
   (ports, simulator, output policy, pacing, transfer console), `Backup*`, `Restore*`, `ObjectPicker`, `ExportSheet`,
-  and the inspector views.
+  `WindowConfigurator` (applies `WindowPlacement` at launch: clear of menu bar and Dock, movable), and the inspector
+  views.
 - `Sources/CLI/main.swift`: `syx-inspect`.
 - `tests/`: self-contained runner (`main.swift`), test-only dump encoder (`TestSupport.swift`), simulator and CoreMIDI
   loopback tests.
