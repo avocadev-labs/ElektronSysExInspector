@@ -1,0 +1,34 @@
+{
+  "$schema": "https://raw.githubusercontent.com/avocadev-labs/AvocadoSync/main/docs/avocado.schema.json",
+  "id": "elektron-sysex-inspector",
+  "name": "Elektron SysEx Inspector",
+  "type": "application",
+  "summary": "Inspect, back up, export and restore Analog Rytm MKII SysEx data.",
+  "bundleIdentifier": "com.dor.elektron-sysex-inspector",
+  "repository": "avocadev-labs/ElektronSysExInspector",
+  "platforms": [
+    "macOS"
+  ],
+  "minimumMacOS": "14.0",
+  "architectures": [
+    "arm64"
+  ],
+  "tags": [
+    "HARDWARE COMPANION",
+    "MIDI",
+    "DRUM"
+  ],
+  "components": [
+    {
+      "kind": "app",
+      "path": "Elektron SysEx Inspector.app",
+      "destination": "/Applications"
+    }
+  ],
+  "build": {
+    "command": "scripts/build.sh",
+    "products": [
+      "build/Elektron SysEx Inspector.app"
+    ]
+  }
+}
